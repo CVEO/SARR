@@ -4,7 +4,7 @@
 
 论文 *SARR: Spike-Aware Reversible Representation for Fast Lossless Compression of Spike Camera Streams* 的实现。SARR 对每个像素的相邻脉冲间隔做差，用两位 R4F 标签编码常见残差，再按空间块排列相邻像素的数据。可逆变换和重建可在 CUDA 或 CPU 上运行。CPU 工作线程并行执行各超帧的 Zstandard 压缩和解压。
 
-[项目结构](#项目结构) · [性能结果](#性能结果) · [安装](#安装) · [编解码](#编解码) · [数据集](#数据集) · [评测](#评测) · [引用与许可证](#引用与许可证)
+[项目结构](#项目结构) · [性能结果](#性能结果) · [安装](#安装) · [快速开始](#快速开始) · [编解码](#编解码) · [数据集](#数据集) · [评测](#评测) · [引用与许可证](#引用与许可证)
 
 ## 项目结构
 
@@ -76,19 +76,53 @@ $python = '.\.venv-cuda11\Scripts\python.exe'
 
 检查命令会显示可见 GPU 数量和 NVRTC 版本。接着运行下面的压缩、解压和校验命令，确认当前显卡可以编译内核并无损恢复数据。
 
+## 快速开始
+
+在仓库根目录运行以下 PowerShell 命令。随仓库提供的 [`example/spikes.dat`](example/spikes.dat) 是用模拟移动亮条生成的无头脉冲 DAT，包含 4,800 帧 400 × 250 位打包数据，共 60,000,000 字节。
+
+### 使用 CPU
+
+先完成[纯 CPU 安装](#纯-cpu)。
+
+```powershell
+$python = '.\.venv-cpu\Scripts\python.exe'
+$sample = 'example/spikes.dat'
+$run = "output/quickstart-cpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
+& $python -m cli encode $sample "$run/spikes.sarr" --backend cpu
+& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend cpu
+& $python -m cli verify $sample "$run/restored.dat"
+& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend cpu --rounds 1
+```
+
+### 使用 CUDA GPU
+
+先完成 [CUDA 12.x](#cuda-12x) 或 [CUDA 11.x](#cuda-11x) 安装。使用 CUDA 11.x 时，将第一行的 `$python` 设为 `'.\.venv-cuda11\Scripts\python.exe'`。
+
+如果虚拟环境路径包含非 ASCII 字符，且 NVRTC 报错找不到 `cupy/complex.cuh`，请在纯 ASCII 路径下创建 CUDA 虚拟环境并安装相同依赖，再将下方的 `$python` 设为该环境中 `Scripts\python.exe` 的绝对路径。
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+$sample = 'example/spikes.dat'
+$run = "output/quickstart-gpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
+& $python -m cli encode $sample "$run/spikes.sarr" --backend gpu
+& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend gpu
+& $python -m cli verify $sample "$run/restored.dat"
+& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend gpu --rounds 1
+```
+
+每次评测执行一轮预热和一轮正式测量。结果保存在 `$run/benchmark/summary.json` 和 `$run/benchmark/repeats.csv`。
+
 ## 编解码
 
 规范 packed 输入包含若干完整的 400 × 250 二值帧，按时间顺序存储。每帧占 12,500 字节，保留源文件的像素行序，字节内从最低位开始打包。布局符合约定的无头 DAT 可以直接编码，支持的带头 DAT 可以先转换。每次运行请使用新的输出路径。
 
 ```powershell
-# 可选：去掉采集头，生成规范 packed 文件。
-& $python -m cli prepare data/capture.dat data/scene.packed --input-format header
-
-& $python -m cli info data/scene.packed
-& $python -m cli encode data/scene.packed output/scene.sarr
-& $python -m cli info output/scene.sarr
-& $python -m cli decode output/scene.sarr output/scene.restored.packed
-& $python -m cli verify data/scene.packed output/scene.restored.packed
+& $python -m cli prepare data/capture.dat data/scene.packed --input-format header # 可选，去掉采集头。
+& $python -m cli info data/scene.packed # 查看输入帧信息。
+& $python -m cli encode data/scene.packed output/scene.sarr # 压缩输入文件。
+& $python -m cli info output/scene.sarr # 查看 SARR 容器信息。
+& $python -m cli decode output/scene.sarr output/scene.restored.packed # 恢复原始打包帧。
+& $python -m cli verify data/scene.packed output/scene.restored.packed # 逐字节比较原始文件和恢复文件。
 ```
 
 `prepare --input-format raw` 复制无头规范输入并生成元数据文件。`verify` 逐字节比较原始文件与恢复文件，并报告 SHA-256。

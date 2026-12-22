@@ -4,7 +4,7 @@
 
 Implementation of *SARR: Spike-Aware Reversible Representation for Fast Lossless Compression of Spike Camera Streams*. SARR differences successive firing intervals at each pixel, encodes common residuals with two-bit R4F tags, and groups nearby pixel streams in tiles. The reversible transform and reconstruction run on either CUDA or CPU. CPU workers compress and decompress the superframes with Zstandard.
 
-[Repository structure](#repository-structure) · [Performance results](#performance-results) · [Install](#install) · [Encode and decode](#encode-and-decode) · [Datasets](#datasets) · [Benchmark](#benchmark) · [Citation and license](#citation-and-license)
+[Repository structure](#repository-structure) · [Performance results](#performance-results) · [Install](#install) · [Quick start](#quick-start) · [Encode and decode](#encode-and-decode) · [Datasets](#datasets) · [Benchmark](#benchmark) · [Citation and license](#citation-and-license)
 
 ## Repository structure
 
@@ -76,19 +76,53 @@ $python = '.\.venv-cuda11\Scripts\python.exe'
 
 The check prints the GPU count and NVRTC version. Run the encode, decode and verify commands below to check kernel compilation and round-trip recovery on your GPU.
 
+## Quick start
+
+Run the following PowerShell commands from the repository root. The included [`example/spikes.dat`](example/spikes.dat) is a headerless DAT with 4,800 packed 400 × 250 frames (60,000,000 bytes). A simulated moving bright bar drives the spike pattern.
+
+### Run on CPU
+
+Complete the [CPU installation](#cpu-only) first.
+
+```powershell
+$python = '.\.venv-cpu\Scripts\python.exe'
+$sample = 'example/spikes.dat'
+$run = "output/quickstart-cpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
+& $python -m cli encode $sample "$run/spikes.sarr" --backend cpu
+& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend cpu
+& $python -m cli verify $sample "$run/restored.dat"
+& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend cpu --rounds 1
+```
+
+### Run on CUDA GPU
+
+Complete the [CUDA 12.x](#cuda-12x) or [CUDA 11.x](#cuda-11x) installation first. For CUDA 11.x, set `$python` to `'.\.venv-cuda11\Scripts\python.exe'` in the first line.
+
+If NVRTC reports that it cannot open `cupy/complex.cuh` and the virtual environment path contains non-ASCII characters, create the CUDA virtual environment at an ASCII-only path and install the same requirements there. Set `$python` below to the absolute path of that environment's `Scripts\python.exe`.
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+$sample = 'example/spikes.dat'
+$run = "output/quickstart-gpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
+& $python -m cli encode $sample "$run/spikes.sarr" --backend gpu
+& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend gpu
+& $python -m cli verify $sample "$run/restored.dat"
+& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend gpu --rounds 1
+```
+
+Each benchmark runs one warmup and one measured round. Find the results in `$run/benchmark/summary.json` and `$run/benchmark/repeats.csv`.
+
 ## Encode and decode
 
 A canonical packed input contains complete 400 × 250 binary frames in time order. Each frame is 12,500 bytes, with source row order and least-significant-bit-first packing within each byte. Use a compatible, headerless DAT directly or convert a supported capture DAT first. Use fresh output paths.
 
 ```powershell
-# Optional: strip capture headers to produce canonical packed frames.
-& $python -m cli prepare data/capture.dat data/scene.packed --input-format header
-
-& $python -m cli info data/scene.packed
-& $python -m cli encode data/scene.packed output/scene.sarr
-& $python -m cli info output/scene.sarr
-& $python -m cli decode output/scene.sarr output/scene.restored.packed
-& $python -m cli verify data/scene.packed output/scene.restored.packed
+& $python -m cli prepare data/capture.dat data/scene.packed --input-format header # Optional: strip capture headers.
+& $python -m cli info data/scene.packed # Inspect the input frames.
+& $python -m cli encode data/scene.packed output/scene.sarr # Compress the input.
+& $python -m cli info output/scene.sarr # Inspect the SARR container.
+& $python -m cli decode output/scene.sarr output/scene.restored.packed # Restore the packed frames.
+& $python -m cli verify data/scene.packed output/scene.restored.packed # Compare the original and restored bytes.
 ```
 
 `prepare --input-format raw` copies canonical headerless input and writes a metadata sidecar. `verify` compares the restored bytes directly and reports their SHA-256.

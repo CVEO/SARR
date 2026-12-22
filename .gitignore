@@ -17,6 +17,7 @@ venv/
 *.so
 *.dylib
 *.dat
+!/example/spikes.dat
 *.npy
 *.npz
 *.packed
