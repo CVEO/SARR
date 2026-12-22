@@ -1,0 +1,3 @@
+numpy==2.3.5
+cupy-cuda11x==13.6.0
+zstandard==0.25.0
