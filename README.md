@@ -85,13 +85,13 @@ Run the following PowerShell commands from the repository root. The included [`e
 Complete the [CPU installation](#cpu-only) first.
 
 ```powershell
-$python = '.\.venv-cpu\Scripts\python.exe'
-$sample = 'example/spikes.dat'
-$run = "output/quickstart-cpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
-& $python -m cli encode $sample "$run/spikes.sarr" --backend cpu
-& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend cpu
-& $python -m cli verify $sample "$run/restored.dat"
-& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend cpu --rounds 1
+$python = '.\.venv-cpu\Scripts\python.exe' # Select the CPU environment.
+$sample = 'example/spikes.dat' # Set the input sample.
+$run = "output/quickstart-cpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')" # Set a new output path.
+& $python -m cli encode $sample "$run/spikes.sarr" --backend cpu # Compress the sample.
+& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend cpu # Restore the frames.
+& $python -m cli verify $sample "$run/restored.dat" # Compare bytes.
+& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend cpu --rounds 1 # Benchmark on CPU.
 ```
 
 ### Run on CUDA GPU
@@ -101,13 +101,13 @@ Complete the [CUDA 12.x](#cuda-12x) or [CUDA 11.x](#cuda-11x) installation first
 If NVRTC reports that it cannot open `cupy/complex.cuh` and the virtual environment path contains non-ASCII characters, create the CUDA virtual environment at an ASCII-only path and install the same requirements there. Set `$python` below to the absolute path of that environment's `Scripts\python.exe`.
 
 ```powershell
-$python = '.\.venv\Scripts\python.exe'
-$sample = 'example/spikes.dat'
-$run = "output/quickstart-gpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
-& $python -m cli encode $sample "$run/spikes.sarr" --backend gpu
-& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend gpu
-& $python -m cli verify $sample "$run/restored.dat"
-& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend gpu --rounds 1
+$python = '.\.venv\Scripts\python.exe' # Select the CUDA environment.
+$sample = 'example/spikes.dat' # Set the input sample.
+$run = "output/quickstart-gpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')" # Set a new output path.
+& $python -m cli encode $sample "$run/spikes.sarr" --backend gpu # Compress on GPU.
+& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend gpu # Decode on GPU.
+& $python -m cli verify $sample "$run/restored.dat" # Compare bytes.
+& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend gpu --rounds 1 # Benchmark on GPU.
 ```
 
 Each benchmark runs one warmup and one measured round. Find the results in `$run/benchmark/summary.json` and `$run/benchmark/repeats.csv`.

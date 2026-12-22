@@ -85,13 +85,13 @@ $python = '.\.venv-cuda11\Scripts\python.exe'
 先完成[纯 CPU 安装](#纯-cpu)。
 
 ```powershell
-$python = '.\.venv-cpu\Scripts\python.exe'
-$sample = 'example/spikes.dat'
-$run = "output/quickstart-cpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
-& $python -m cli encode $sample "$run/spikes.sarr" --backend cpu
-& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend cpu
-& $python -m cli verify $sample "$run/restored.dat"
-& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend cpu --rounds 1
+$python = '.\.venv-cpu\Scripts\python.exe' # 指定 CPU 环境的 Python
+$sample = 'example/spikes.dat' # 指定输入样本
+$run = "output/quickstart-cpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')" # 设置本次输出路径
+& $python -m cli encode $sample "$run/spikes.sarr" --backend cpu # 压缩样本
+& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend cpu # 解码恢复数据
+& $python -m cli verify $sample "$run/restored.dat" # 逐字节校验
+& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend cpu --rounds 1 # 运行 CPU 评测
 ```
 
 ### 使用 CUDA GPU
@@ -101,13 +101,13 @@ $run = "output/quickstart-cpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
 如果虚拟环境路径包含非 ASCII 字符，且 NVRTC 报错找不到 `cupy/complex.cuh`，请在纯 ASCII 路径下创建 CUDA 虚拟环境并安装相同依赖，再将下方的 `$python` 设为该环境中 `Scripts\python.exe` 的绝对路径。
 
 ```powershell
-$python = '.\.venv\Scripts\python.exe'
-$sample = 'example/spikes.dat'
-$run = "output/quickstart-gpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
-& $python -m cli encode $sample "$run/spikes.sarr" --backend gpu
-& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend gpu
-& $python -m cli verify $sample "$run/restored.dat"
-& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend gpu --rounds 1
+$python = '.\.venv\Scripts\python.exe' # 指定 CUDA 环境的 Python
+$sample = 'example/spikes.dat' # 指定输入样本
+$run = "output/quickstart-gpu-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')" # 设置本次输出路径
+& $python -m cli encode $sample "$run/spikes.sarr" --backend gpu # 使用 GPU 压缩
+& $python -m cli decode "$run/spikes.sarr" "$run/restored.dat" --backend gpu # 使用 GPU 解码
+& $python -m cli verify $sample "$run/restored.dat" # 逐字节校验
+& $python -m benchmarks $sample --output-dir "$run/benchmark" --backend gpu --rounds 1 # 运行 GPU 评测
 ```
 
 每次评测执行一轮预热和一轮正式测量。结果保存在 `$run/benchmark/summary.json` 和 `$run/benchmark/repeats.csv`。
